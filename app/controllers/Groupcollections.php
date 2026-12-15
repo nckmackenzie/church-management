@@ -16,23 +16,8 @@ class Groupcollections extends Controller
         $this->collectionmodel = $this->model('Groupcollection');
     }
 
-    /** Same rule as checkrights(), for the JSON endpoints (they answer 403 instead of redirecting). */
-    private function allowed()
-    {
-        return !(isset($_SESSION['userType']) && (int)$_SESSION['userType'] > 2 && (int)$_SESSION['userType'] !== 6
-                 && !$this->authmodel->CheckRights('group collections'));
-    }
-
-    private function denyJson()
-    {
-        http_response_code(403);
-        echo json_encode(['success' => false,'message' => 'Access denied']);
-        exit;
-    }
-
     public function index()
     {
-        checkrights($this->authmodel,'group collections');
         $data = ['transactions' => $this->collectionmodel->GetTransactions()];
         $this->view('groupcollections/index',$data);
         exit;
@@ -40,7 +25,6 @@ class Groupcollections extends Controller
 
     public function add()
     {
-        checkrights($this->authmodel,'group collections');
         $data = [
             'id' => '',
             'isedit' => false,
@@ -62,7 +46,6 @@ class Groupcollections extends Controller
 
     public function getgroupordistrict()
     {
-        if(!$this->allowed()) $this->denyJson();
         $type = isset($_GET['type']) && !empty(trim($_GET['type'])) ? trim($_GET['type']) : null;
         $data = [];
 
@@ -85,7 +68,6 @@ class Groupcollections extends Controller
 
     public function getsubaccounts()
     {
-        if(!$this->allowed()) $this->denyJson();
         $type = isset($_GET['type']) && !empty(trim($_GET['type'])) ? trim($_GET['type']) : null;
         $groupid = isset($_GET['groupid']) && !empty(trim($_GET['groupid'])) ? trim($_GET['groupid']) : null;
         $data = [];
@@ -110,7 +92,6 @@ class Groupcollections extends Controller
     /** Display only: the account and bank shown after choosing a sub account. The save never reads them. */
     public function getaccountdetails()
     {
-        if(!$this->allowed()) $this->denyJson();
         $subaccount = isset($_GET['subaccount']) && !empty(trim($_GET['subaccount'])) ? trim($_GET['subaccount']) : null;
 
         if(is_null($subaccount)):
@@ -128,7 +109,6 @@ class Groupcollections extends Controller
     {
         if($_SERVER['REQUEST_METHOD'] === 'POST')
         {
-            if(!$this->allowed()) $this->denyJson();
             $fields = json_decode(file_get_contents('php://input'));
             if(!is_object($fields)){
                 http_response_code(400);
@@ -191,7 +171,6 @@ class Groupcollections extends Controller
 
     public function edit($id)
     {
-        checkrights($this->authmodel,'group collections');
         $transaction = $this->collectionmodel->GetCollection($id);
         if(!$transaction){
             flash('collection_msg','Group collection not found','alert custom-danger');
@@ -226,7 +205,6 @@ class Groupcollections extends Controller
     {
         if($_SERVER['REQUEST_METHOD'] === 'POST')
         {
-            checkrights($this->authmodel,'group collections');
             $id = isset($_POST['id']) && !empty(trim($_POST['id'])) ? (int)trim($_POST['id']) : null;
 
             if(is_null($id)){
